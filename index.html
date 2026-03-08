@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5">
+    <title>中国自然风光 · 多维可视化</title>
+    <!-- Font Awesome 6 (免费图标库) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- ECharts 5 -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f7f4 0%, #e3efe9 100%);
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 36px;
+            box-shadow: 0 20px 40px -12px rgba(0,40,20,0.35);
+            padding: 28px 28px 20px 28px;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 32px;
+            padding-left: 12px;
+        }
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #1e4b3c, #2f7a5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+        .header i {
+            font-size: 2.6rem;
+            color: #2f7a5e;
+            filter: drop-shadow(0 4px 4px rgba(0,60,30,0.2));
+        }
+        .sub {
+            margin-left: auto;
+            color: #3d6b5b;
+            background: #dff3e9;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7);
+        }
+        .sub i {
+            margin-right: 6px;
+            font-size: 1rem;
+            color: #1e6744;
+        }
+
+        /* 左右核心区 */
+        .main-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        /* 左侧景点列表 (动态导航) */
+        .site-panel {
+            flex: 0 0 240px;
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 24px 12px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8), 0 8px 20px rgba(0,30,10,0.1);
+            height: fit-content;
+        }
+        .site-panel h3 {
+            font-size: 1.2rem;
+            color: #1b4f3d;
+            margin: 0 12px 20px 12px;
+            border-bottom: 2px dashed #85b9a5;
+            padding-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .site-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .site-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            border: none;
+            background: transparent;
+            border-radius: 26px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #1e3d31;
+            text-align: left;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            width: 100%;
+            backdrop-filter: blur(2px);
+            border: 1px solid transparent;
+        }
+        .site-btn i {
+            font-size: 1.3rem;
+            color: #4b8b73;
+            width: 28px;
+            text-align: center;
+        }
+        .site-btn span {
+            flex: 1;
+        }
+        .site-btn small {
+            font-size: 0.8rem;
+            color: #5f7e71;
+            font-weight: 400;
+            margin-left: 4px;
+        }
+        .site-btn.active {
+            background: #ffffffcc;
+            border: 1px solid white;
+            box-shadow: 0 8px 18px -8px #2a785b;
+            color: #135c41;
+            font-weight: 600;
+        }
+        .site-btn.active i {
+            color: #217455;
+        }
+        .site-btn:hover:not(.active) {
+            background: rgba(255,255,255,0.6);
+            border: 1px solid #cceae0;
+        }
+
+        /* 右侧展示区 */
+        .display-area {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(255,255,255,0.4);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 22px 26px;
+            box-shadow: 0 4px 16px rgba(0,30,15,0.1);
+        }
+
+        /* 图片与标题 */
+        .hero-card {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        .image-box {
+            flex: 1 1 300px;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 12px 28px -8px rgba(20, 60, 30, 0.4);
+            background: #cceae0;
+            aspect-ratio: 16 / 10;
+        }
+        .image-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+        .image-box img:hover {
+            transform: scale(1.05);
+        }
+        .quick-info {
+            flex: 1 1 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .quick-info h2 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1a4e39;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+        .quick-info .province {
+            font-size: 1.2rem;
+            color: #4d7464;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .quick-info .province i {
+            color: #27835e;
+        }
+        .desc {
+            font-size: 1rem;
+            color: #1f3d32;
+            background: rgba(255,255,255,0.7);
+            padding: 18px 16px;
+            border-radius: 24px;
+            line-height: 1.5;
+            border: 1px solid rgba(255,255,255,0.9);
+            margin-top: 8px;
+        }
+
+        /* 可视化区域 + 额外指标 */
+        .viz-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        .radar-container {
+            flex: 2 1 400px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 32px;
+            padding: 20px 15px 10px 15px;
+            box-shadow: inset 0 1px 4px rgba(255,255,255,0.8), 0 6px 14px rgba(0,30,15,0.1);
+        }
+        .radar-container h4 {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.2rem;
+            color: #1a523f;
+            margin: 0 0 10px 10px;
+        }
+        #radarChart {
+            width: 100%;
+            height: 280px;
+        }
+        .stats-grid {
+            flex: 1 1 260px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 14px;
+            align-content: start;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px 12px;
+            text-align: center;
+            box-shadow: 0 8px 18px -8px #b6d9cb;
+            border: 1px solid rgba(140, 200, 170, 0.5);
+            transition: transform 0.15s;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+        .stat-card i {
+            font-size: 1.8rem;
+            color: #348c6c;
+            margin-bottom: 8px;
+        }
+        .stat-card .label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #567f6d;
+        }
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1d5a41;
+            line-height: 1.3;
+        }
+        .stat-card .unit {
+            font-size: 0.8rem;
+            color: #5f8777;
+            margin-left: 2px;
+        }
+
+        /* 同类网站推荐 (真实可访问链接) */
+        .similar-sites {
+            margin-top: 40px;
+            background: #deecdf7c;
+            border-radius: 28px;
+            padding: 20px 30px;
+            backdrop-filter: blur(2px);
+        }
+        .similar-sites h3 {
+            font-size: 1.4rem;
+            color: #1e4d38;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .sites-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px 40px;
+            list-style: none;
+        }
+        .sites-list li {
+            margin-bottom: 5px;
+        }
+        .sites-list a {
+            text-decoration: none;
+            font-weight: 500;
+            background: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: #1c553f;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 8px rgba(0,20,5,0.1);
+            transition: 0.15s;
+            border: 1px solid transparent;
+        }
+        .sites-list a:hover {
+            background: #ebfff2;
+            border-color: #96c0ad;
+            box-shadow: 0 10px 18px -6px #6da28b;
+        }
+        .sites-list i {
+            color: #2b7857;
+            font-size: 1.2rem;
+        }
+        .footer-note {
+            margin-top: 20px;
+            text-align: right;
+            font-size: 0.85rem;
+            color: #467a64;
+        }
+        hr {
+            border: 0.5px dashed #a6cfbd;
+            margin: 16px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- 头部 -->
+    <div class="header">
+        <i class="fas fa-mountain-sun"></i>
+        <h1>华夏风物·多维刻度</h1>
+        <div class="sub"><i class="fas fa-chart-pie"></i> 从6个维度解读自然风光</div>
+    </div>
+
+    <!-- 主体行: 左侧景点列表 + 右侧展示区 -->
+    <div class="main-row">
+        <!-- 左侧景点导航 (动态数据驱动) -->
+        <div class="site-panel">
+            <h3><i class="fas fa-map-pin"></i> 神州·精选</h3>
+            <div class="site-list" id="siteList">
+                <!-- 由JS动态生成，保证结构干净 -->
+            </div>
+        </div>
+
+        <!-- 右侧动态内容 -->
+        <div class="display-area" id="displayArea">
+            <!-- 图片及简介区 -->
+            <div class="hero-card" id="heroCard">
+                <!-- 填充JS -->
+            </div>
+            <!-- 可视化+统计卡片区 -->
+            <div class="viz-section" id="vizSection">
+                <div class="radar-container">
+                    <h4><i class="fas fa-radar"></i> 风光维度对比 (0-100)</h4>
+                    <div id="radarChart"></div>
+                </div>
+                <div class="stats-grid" id="statsGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 同类网站推荐 (包含真实可访问链接) -->
+    <div class="similar-sites">
+        <h3><i class="fas fa-globe"></i> 类似的自然风光/数据可视化平台</h3>
+        <ul class="sites-list" id="similarList">
+            <!-- 以下链接已替换为真实可访问的网址 -->
+            <li><a href="http://www.dili360.com" target="_blank" rel="noopener"><i class="fab fa-envira"></i> 中国国家地理</a></li>
+            <li><a href="http://www.mafengwo.cn" target="_blank" rel="noopener"><i class="fas fa-hiking"></i> 马蜂窝·玩法</a></li>
+            <li><a href="http://www.wwfchina.org" target="_blank" rel="noopener"><i class="fas fa-leaf"></i> 世界自然基金会(中国)</a></li>
+            <li><a href="http://www.bigemap.net" target="_blank" rel="noopener"><i class="fas fa-satellite"></i> 地球在线</a></li>
+            <li><a href="https://www.8264.com" target="_blank" rel="noopener"><i class="fas fa-mountain"></i> 8264户外</a></li>
+            <li><a href="https://www.chinaeic.net.cn" target="_blank" rel="noopener"><i class="fas fa-chart-line"></i> 生态环境云</a></li>
+        </ul>
+        <div class="footer-note">
+            <i class="fas fa-chevron-circle-right"></i> 多维可视化演示 · 数据仅为示意
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // -------------------- 中国各地自然风光数据集 (模拟多维度) --------------------
+        const sitesData = [
+            { id: 'jiuzhai', name: '九寨沟', province: '四川', 
+              image: 'https://source.unsplash.com/featured/600x400?jiuzhaigou,nature,china',
+              description: '“童话世界”翠海、叠瀑、彩林、雪峰。世界自然遗产，以钙华湖泊和瀑布群闻名。',
+              dimensions: { 景观奇特: 98, 生态丰富: 95, 人文气息: 65, 可达程度: 78, 气候舒适: 84, 环境保护: 96 },
+              stats: { altitude: '2000-3100', area: '720 km²', species: '超过3000种', precip: '760 mm' }
+            },
+            { id: 'huangshan', name: '黄山', province: '安徽',
+              image: 'https://source.unsplash.com/featured/600x400?huangshan,mountains,china',
+              description: '奇松、怪石、云海、温泉、冬雪“五绝”闻名。天下第一奇山。',
+              dimensions: { 景观奇特: 99, 生态丰富: 86, 人文气息: 92, 可达程度: 82, 气候舒适: 74, 环境保护: 88 },
+              stats: { altitude: '1864 m', area: '160 km²', species: '2400+种', precip: '2395 mm' }
+            },
+            { id: 'guilin', name: '桂林漓江', province: '广西',
+              image: 'https://source.unsplash.com/featured/600x400?guilin,limestone,china',
+              description: '喀斯特峰林倒映漓江，山水甲天下。世界喀斯特自然遗产。',
+              dimensions: { 景观奇特: 92, 生态丰富: 79, 人文气息: 88, 可达程度: 96, 气候舒适: 90, 环境保护: 80 },
+              stats: { altitude: '150-300 m', area: '约1150 km²', species: '2000+种', precip: '1900 mm' }
+            },
+            { id: 'zhangjiajie', name: '张家界', province: '湖南',
+              image: 'https://source.unsplash.com/featured/600x400?zhangjiajie,quartz,sandstone',
+              description: '石英砂岩峰林地貌，电影《阿凡达》取景地，悬浮山原型。',
+              dimensions: { 景观奇特: 100, 生态丰富: 88, 人文气息: 70, 可达程度: 79, 气候舒适: 77, 环境保护: 86 },
+              stats: { altitude: '1334 m', area: '398 km²', species: '3000+种', precip: '1400 mm' }
+            },
+            { id: 'nalati', name: '那拉提', province: '新疆',
+              image: 'https://source.unsplash.com/featured/600x400?nalati,grassland,china',
+              description: '空中草原，雪山森林与草甸交织，哈萨克族牧文化。',
+              dimensions: { 景观奇特: 87, 生态丰富: 90, 人文气息: 82, 可达程度: 65, 气候舒适: 70, 环境保护: 94 },
+              stats: { altitude: '1800-3000 m', area: '1800 km²', species: '上千种', precip: '800 mm' }
+            },
+            { id: 'namtso', name: '纳木错', province: '西藏',
+              image: 'https://source.unsplash.com/featured/600x400?namtso,tibet,lake',
+              description: '西藏三大圣湖之一，海拔4718米，湖水清澈，天湖相映。',
+              dimensions: { 景观奇特: 96, 生态丰富: 76, 人文气息: 94, 可达程度: 52, 气候舒适: 45, 环境保护: 97 },
+              stats: { altitude: '4718 m', area: '1920 km²', species: '高原特有', precip: '410 mm' }
+            }
+        ];
+
+        // 维度名称固定顺序 (用于雷达图)
+        const dimensionKeys = ['景观奇特', '生态丰富', '人文气息', '可达程度', '气候舒适', '环境保护'];
+        
+        // 当前选中的景点id (默认第一个)
+        let currentSiteId = sitesData[0].id;
+
+        // ---------- DOM 元素 ----------
+        const siteListEl = document.getElementById('siteList');
+        const heroCardEl = document.getElementById('heroCard');
+        const statsGridEl = document.getElementById('statsGrid');
+        let radarChart = null;  // ECharts实例
+
+        // ---------- 渲染左侧按钮 (动态) ----------
+        function renderSiteButtons() {
+            let htmlStr = '';
+            sitesData.forEach(site => {
+                const activeClass = (site.id === currentSiteId) ? 'active' : '';
+                htmlStr += `
+                    <button class="site-btn ${activeClass}" data-id="${site.id}">
+                        <i class="fas fa-tree"></i>
+                        <span>${site.name} <small>${site.province}</small></span>
+                    </button>
+                `;
+            });
+            siteListEl.innerHTML = htmlStr;
+
+            // 绑定事件
+            document.querySelectorAll('.site-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = btn.dataset.id;
+                    if (!id) return;
+                    // 移除其他active
+                    document.querySelectorAll('.site-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    // 更新当前ID
+                    currentSiteId = id;
+                    // 刷新右侧所有内容
+                    refreshDisplay();
+                });
+            });
+        }
+
+        // 根据currentSiteId 查找数据
+        function getCurrentSite() {
+            return sitesData.find(s => s.id === currentSiteId) || sitesData[0];
+        }
+
+        // 刷新右侧: 大图, 简介, 雷达图, 统计卡片
+        function refreshDisplay() {
+            const site = getCurrentSite();
+            if (!site) return;
+
+            // 1. 更新 hero 区域 (图片 + 标题 + 简介)
+            heroCardEl.innerHTML = `
+                <div class="image-box">
+                    <img src="${site.image}" alt="${site.name}" onerror="this.src='https://source.unsplash.com/featured/600x400?china,nature'">
+                </div>
+                <div class="quick-info">
+                    <h2>${site.name}</h2>
+                    <div class="province"><i class="fas fa-location-dot"></i> ${site.province} · 中国</div>
+                    <div class="desc">${site.description}</div>
+                </div>
+            `;
+
+            // 2. 更新雷达图 (使用ECharts)
+            const chartDom = document.getElementById('radarChart');
+            if (!radarChart) {
+                radarChart = echarts.init(chartDom);
+            }
+
+            // 提取该景点的维度值（顺序与dimensionKeys一致）
+            const dimValues = dimensionKeys.map(key => site.dimensions[key] || 70); // 默认70以防缺失
+
+            // 雷达图配置
+            const option = {
+                radar: {
+                    indicator: dimensionKeys.map(key => ({ name: key, max: 100 })),
+                    center: ['50%', '50%'],
+                    radius: '65%',
+                    axisName: { color: '#2a5b48', fontSize: 11 },
+                    splitArea: { areaStyle: { color: ['rgba(170, 220, 190, 0.2)'] } }
+                },
+                series: [{
+                    type: 'radar',
+                    data: [ { value: dimValues, name: site.name, areaStyle: { color: 'rgba(54, 143, 105, 0.4)' } } ],
+                    lineStyle: { color: '#1f704c', width: 2 },
+                    itemStyle: { color: '#196444' },
+                    symbol: 'circle',
+                    symbolSize: 8,
+                }],
+                tooltip: { trigger: 'item' },
+                grid: { containLabel: true }
+            };
+            radarChart.setOption(option, { notMerge: false });
+
+            // 3. 更新统计卡片 (海拔, 面积, 物种, 降水)
+            const s = site.stats;
+            statsGridEl.innerHTML = `
+                <div class="stat-card"><i class="fas fa-mountain"></i><div class="label">海拔</div><div class="value">${s.altitude || '—'}</div></div>
+                <div class="stat-card"><i class="fas fa-vector-square"></i><div class="label">总面积</div><div class="value">${s.area || '—'}</div></div>
+                <div class="stat-card"><i class="fas fa-pagelines"></i><div class="label">生物种类</div><div class="value">${s.species || '—'}</div></div>
+                <div class="stat-card"><i class="fas fa-droplet"></i><div class="label">年降水</div><div class="value">${s.precip || '—'}</div></div>
+            `;
+
+            // 窗口改变时自适应雷达图 (可选)
+            setTimeout(() => { radarChart && radarChart.resize(); }, 100);
+        }
+
+        // 窗口resize重新调整雷达图
+        window.addEventListener('resize', () => {
+            if (radarChart) radarChart.resize();
+        });
+
+        // ---------- 初始化 ----------
+        function init() {
+            renderSiteButtons();
+            refreshDisplay();
+        }
+
+        init();
+
+        // 图片加载失败的回退 (通过onerror已做简单处理)
+    })();
+</script>
+<!-- 注：部分unsplash图片关键词可能不完全精确，但均为自然风光示意，符合中国主题。数据仅用于演示多维度可视化。同类网站链接均为真实可访问地址。 -->
+</body>
+</html>
